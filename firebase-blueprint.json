@@ -1,0 +1,124 @@
+{
+  "entities": {
+    "ScannedDocument": {
+      "title": "ScannedDocument",
+      "description": "Documento empresarial escaneado (impreso o manuscrito) con texto transcrito y campos estructurados extraidos por IA.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID del usuario autenticado con Google propietario del documento."
+        },
+        "title": {
+          "type": "string",
+          "description": "Titulo breve o identificador del documento escaneado."
+        },
+        "documentType": {
+          "type": "string",
+          "enum": [
+            "INVOICE",
+            "RECEIPT",
+            "CONTRACT",
+            "ID_CARD",
+            "HANDWRITTEN_NOTE",
+            "FORM",
+            "PURCHASE_ORDER",
+            "BANK_STATEMENT",
+            "OTHER"
+          ],
+          "description": "Tipo de documento empresarial."
+        },
+        "scriptMode": {
+          "type": "string",
+          "enum": [
+            "AUTO",
+            "PRINTED",
+            "HANDWRITTEN",
+            "MIXED"
+          ],
+          "description": "Modalidad de escritura detectada o seleccionada."
+        },
+        "extractionMode": {
+          "type": "string",
+          "enum": [
+            "ALL",
+            "CUSTOM"
+          ],
+          "description": "Modo de extraccion: todo el documento o campos especificos."
+        },
+        "requestedFields": {
+          "type": "string",
+          "description": "Lista de campos solicitados cuando extractionMode es CUSTOM."
+        },
+        "summary": {
+          "type": "string",
+          "description": "Resumen ejecutivo del contenido del documento."
+        },
+        "fullText": {
+          "type": "string",
+          "description": "Transcripcion completa del documento."
+        },
+        "extractedFields": {
+          "type": "object",
+          "description": "Mapa nativo clave-valor de campos extraidos."
+        },
+        "confidenceLabel": {
+          "type": "string",
+          "enum": [
+            "ALTA",
+            "MEDIA",
+            "REVISAR"
+          ],
+          "description": "Nivel estimado de legibilidad y confianza de la extraccion."
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": [
+            "CAMERA",
+            "GALLERY",
+            "PDF"
+          ],
+          "description": "Origen de la captura digital del documento."
+        },
+        "pageCount": {
+          "type": "integer",
+          "description": "Cantidad de paginas o imagenes procesadas en el escaneo."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Fecha de creacion asignada mediante FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Fecha de ultima actualizacion asignada mediante FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "documentType",
+        "scriptMode",
+        "extractionMode",
+        "requestedFields",
+        "summary",
+        "fullText",
+        "extractedFields",
+        "confidenceLabel",
+        "sourceType",
+        "pageCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/scans/{scanId}": {
+      "schema": {
+        "$ref": "#/entities/ScannedDocument"
+      },
+      "description": "Historial privado por usuario de documentos empresariales escaneados y sus datos estructurados."
+    }
+  }
+}

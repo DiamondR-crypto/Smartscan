@@ -1,0 +1,114 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Hardened Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidDocumentType(val) {
+      return val is string && val in [
+        'INVOICE',
+        'RECEIPT',
+        'CONTRACT',
+        'ID_CARD',
+        'HANDWRITTEN_NOTE',
+        'FORM',
+        'PURCHASE_ORDER',
+        'BANK_STATEMENT',
+        'OTHER'
+      ];
+    }
+
+    function isValidScriptMode(val) {
+      return val is string && val in ['AUTO', 'PRINTED', 'HANDWRITTEN', 'MIXED'];
+    }
+
+    function isValidExtractionMode(val) {
+      return val is string && val in ['ALL', 'CUSTOM'];
+    }
+
+    function isValidConfidence(val) {
+      return val is string && val in ['ALTA', 'MEDIA', 'REVISAR'];
+    }
+
+    function isValidSourceType(val) {
+      return val is string && val in ['CAMERA', 'GALLERY', 'PDF'];
+    }
+
+    function isValidScannedDocument(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             isValidDocumentType(data.documentType) &&
+             isValidScriptMode(data.scriptMode) &&
+             isValidExtractionMode(data.extractionMode) &&
+             data.requestedFields is string && data.requestedFields.size() <= 1000 &&
+             data.summary is string && data.summary.size() <= 2000 &&
+             data.fullText is string && data.fullText.size() <= 50000 &&
+             data.extractedFields is map && data.extractedFields.size() <= 100 &&
+             isValidConfidence(data.confidenceLabel) &&
+             isValidSourceType(data.sourceType) &&
+             data.pageCount is int && data.pageCount >= 1 && data.pageCount <= 100 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- User-Scoped Enterprise Document Scans ---
+    match /users/{userId}/scans/{scanId} {
+      allow get: if isOwner(userId) && isValidId(scanId);
+
+      // Ownership enforced via {userId} wildcard without inspecting existing() so empty lists succeed
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(scanId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'documentType', 'scriptMode', 'extractionMode',
+                         'requestedFields', 'summary', 'fullText', 'extractedFields',
+                         'confidenceLabel', 'sourceType', 'pageCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'documentType', 'scriptMode', 'extractionMode',
+                         'requestedFields', 'summary', 'fullText', 'extractedFields',
+                         'confidenceLabel', 'sourceType', 'pageCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidScannedDocument(incoming(), userId);
+
+      // Action-based partial update guarded by validation helper + immutable owner/createdAt
+      allow update: if isOwner(userId) &&
+                       isValidId(scanId) &&
+                       isValidScannedDocument(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'documentType', 'summary', 'fullText', 'extractedFields', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(scanId);
+    }
+  }
+}

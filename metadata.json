@@ -1,0 +1,6 @@
+{
+  "name": "SmartScan286",
+  "description": "Lector empresarial de documentos manuscritos e impresos con extracción inteligente de campos y exportación en JSON, CSV, PNG y PDF.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
